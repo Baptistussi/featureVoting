@@ -6,6 +6,8 @@ from django.db.models import Q
 from .models import Feature
 from .forms import FeatureForm
 
+
+@login_required
 def feature_list(request):
     """Display all feature suggestions with sorting and search"""
     features = Feature.objects.all()
@@ -65,6 +67,7 @@ def add_feature(request):
 
     return render(request, 'featureVoting/add_feature.html', {'form': form})
 
+@login_required
 def feature_detail(request, pk):
     """Display detailed view of a single feature"""
     feature = get_object_or_404(Feature, pk=pk)
