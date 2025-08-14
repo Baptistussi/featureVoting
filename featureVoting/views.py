@@ -7,6 +7,10 @@ from .models import Feature
 from .forms import FeatureForm
 
 
+def landing_page(request):
+    return render(request, "featureVoting/landing.html")
+
+
 @login_required
 def feature_list(request):
     """Display all feature suggestions with sorting and search"""

@@ -20,7 +20,8 @@ from . import views
 
 urlpatterns = [
     # Main feature listing
-    path('', views.feature_list, name='feature_list'),
+    path('', views.landing_page, name='home'),
+    path('dashboard/', views.feature_list, name='feature_list'),
 
     # Add new feature
     path('add/', views.add_feature, name='add_feature'),
