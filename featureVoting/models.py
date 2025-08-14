@@ -87,6 +87,9 @@ class Feature(models.Model):
         if not user.is_authenticated:
             return False
 
+        print(self.upvote_count)
+        print(self.downvote_count)
+
         # Remove from downvotes if present
         self.downvoted_by_users.remove(user)
 

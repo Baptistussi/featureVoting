@@ -40,7 +40,7 @@ def signup(request):
             username = form.cleaned_data.get('username')
             messages.success(request, f'Account created for {username}!')
             login(request, user)  # Automatically log in the user
-            return redirect('home')  # Redirect to home page
+            return redirect('feature_list')  # Redirect to home page
     else:
         form = SignUpForm()
     return render(request, 'registration/signup.html', {'form': form})

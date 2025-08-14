@@ -58,23 +58,16 @@
         <h3 style="margin-bottom: 20px; color: #495057;">Vote on this Feature</h3>
 
         {% if user.is_authenticated %}
-            <form method="post" style="display: inline;">
-                {% csrf_token %}
-                <div class="vote-buttons">
-                    <a href="{% url 'toggle_vote' feature.pk 'upvote' %}"
-                       class="vote-btn vote-btn-up {% if user_vote_status == 'upvoted' %}active{% endif %}"
-                       onclick="event.preventDefault(); toggleVote({{ feature.pk }}, 'upvote', this);">
-                        ↑ <span class="upvote-count">{{ feature.upvote_count }}</span>
-                        {% if user_vote_status == 'upvoted' %} (You voted){% endif %}
-                    </a>
-                    <a href="{% url 'toggle_vote' feature.pk 'downvote' %}"
-                       class="vote-btn vote-btn-down {% if user_vote_status == 'downvoted' %}active{% endif %}"
-                       onclick="event.preventDefault(); toggleVote({{ feature.pk }}, 'downvote', this);">
-                        ↓ <span class="downvote-count">{{ feature.downvote_count }}</span>
-                        {% if user_vote_status == 'downvoted' %} (You voted){% endif %}
-                    </a>
-                </div>
-            </form>
+              <div class="vote-buttons">
+                  <form method="post" action="{% url 'toggle_vote' feature.pk 'upvote' %}" style="display: inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="vote-btn vote-btn-up {% if user_vote_status == 'upvoted' %}active{% endif %}">{{ feature.upvote_count }} {% if user_vote_status == 'upvoted' %} (You voted){% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'toggle_vote' feature.pk 'downvote' %}" style="display: inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="vote-btn vote-btn-down {% if user_vote_status == 'downvoted' %}active{% endif %}">{{ feature.downvote_count }} {% if user_vote_status == 'downvoted' %} (You voted){% endif %}</button>
+                  </form>
+              </div>
         {% else %}
             <div class="vote-buttons">
                 <span class="vote-btn vote-btn-up">↑ {{ feature.upvote_count }}</span>
