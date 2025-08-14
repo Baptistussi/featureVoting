@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login
-from django.contrib.auth.views import LoginView
+from django.contrib.auth import login, logout
+from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.urls import reverse_lazy
@@ -17,6 +17,20 @@ class CustomLoginView(LoginView):
     def form_valid(self, form):
         messages.success(self.request, f'Welcome back, {form.get_user().username}!')
         return super().form_valid(form)
+
+
+class CustomLogoutView(LogoutView):
+    template_name = 'registration/logout.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            username = request.user.username
+            messages.success(request, f'You have been successfully logged out, {username}. Come back soon!')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_next_page(self):
+        return reverse_lazy('feature_list')  # Redirect to feature list after logout
+
 
 def signup(request):
     if request.method == 'POST':

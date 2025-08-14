@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Logged Out</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 500px; margin: 100px auto; padding: 20px;
+            text-align: center; background-color: #f8f9fa;
+        }
+        .logout-card {
+            background: white; padding: 40px; border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        h2 { color: #495057; margin-bottom: 20px; }
+        .logout-message {
+            color: #6c757d; font-size: 16px; line-height: 1.6;
+            margin-bottom: 30px;
+        }
+        .btn-group { display: flex; gap: 15px; justify-content: center; }
+        .btn {
+            display: inline-block; padding: 12px 24px; text-decoration: none;
+            border-radius: 6px; font-weight: 500; text-align: center;
+            transition: all 0.2s; font-size: 16px;
+        }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-primary:hover { background-color: #0056b3; transform: translateY(-1px); }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-success:hover { background-color: #218838; transform: translateY(-1px); }
+        .messages { margin-bottom: 20px; }
+        .alert {
+            padding: 12px 20px; border-radius: 6px; margin-bottom: 15px;
+            border-left: 4px solid; font-weight: 500;
+        }
+        .alert-success {
+            background-color: #d4edda; color: #155724;
+            border-left-color: #28a745;
+        }
+        .features-preview {
+            margin-top: 30px; padding-top: 30px;
+            border-top: 1px solid #e9ecef; color: #6c757d; font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="logout-card">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <h2>Successfully Logged Out</h2>
+
+        <div class="logout-message">
+            <p>You have been safely logged out of your account.</p>
+            <p>Thank you for using Feature Voting!</p>
+        </div>
+
+        <div class="btn-group">
+            <a href="{% url 'login' %}" class="btn btn-primary">Login Again</a>
+            <a href="{% url 'feature_list' %}" class="btn btn-success">Browse Features</a>
+        </div>
+
+        <div class="features-preview">
+            <p>You can still browse feature suggestions without logging in.</p>
+            <p>Login again to vote and add your own suggestions!</p>
+        </div>
+    </div>
+</body>
+</html>
