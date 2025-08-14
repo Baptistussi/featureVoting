@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # My apps
     'accounts',  # Create this app for user management
+    'featureVoting',
 ]
 
 MIDDLEWARE = [

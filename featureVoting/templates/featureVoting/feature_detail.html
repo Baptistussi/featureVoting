@@ -1,0 +1,176 @@
+{% extends 'featureVoting/base.html' %}
+
+{% block title %}{{ feature.name }} - Feature Voting{% endblock %}
+
+{% block extra_css %}
+<style>
+    .feature-detail { background: white; border-radius: 8px; padding: 30px; margin-bottom: 30px; }
+    .feature-header { margin-bottom: 25px; }
+    .feature-title { color: #495057; margin-bottom: 15px; }
+    .feature-meta {
+        display: flex; gap: 20px; color: #6c757d; font-size: 14px; margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .feature-description {
+        font-size: 16px; line-height: 1.7; color: #495057; margin-bottom: 30px;
+        white-space: pre-wrap;
+    }
+    .vote-section {
+        background: #f8f9fa; padding: 25px; border-radius: 8px; margin-bottom: 20px;
+    }
+    .vote-buttons { display: flex; gap: 15px; margin-bottom: 20px; }
+    .vote-btn {
+        display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+        border: 2px solid; border-radius: 25px; font-size: 16px; font-weight: 600;
+        text-decoration: none; transition: all 0.2s; min-width: 100px; justify-content: center;
+    }
+    .vote-btn-up { border-color: #28a745; color: #28a745; }
+    .vote-btn-up:hover, .vote-btn-up.active { background: #28a745; color: white; }
+    .vote-btn-down { border-color: #dc3545; color: #dc3545; }
+    .vote-btn-down:hover, .vote-btn-down.active { background: #dc3545; color: white; }
+    .vote-summary {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 20px; font-size: 16px;
+    }
+    .vote-stat { text-align: center; padding: 15px; background: white; border-radius: 6px; }
+    .vote-stat .number { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+    .vote-stat .label { color: #6c757d; font-size: 14px; }
+    .actions { margin-top: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feature-detail">
+    <div class="feature-header">
+        <h1 class="feature-title">{{ feature.name }}</h1>
+        <div class="feature-meta">
+            <span><strong>Suggested by:</strong>
+                <a href="{% url 'user_features' feature.created_by.username %}">{{ feature.created_by.username }}</a>
+            </span>
+            <span><strong>Date:</strong> {{ feature.date_created|date:"F d, Y \a\t g:i A" }}</span>
+            <span><strong>Total Votes:</strong> {{ feature.total_votes }}</span>
+        </div>
+    </div>
+
+    <div class="feature-description">{{ feature.description }}</div>
+
+    <div class="vote-section">
+        <h3 style="margin-bottom: 20px; color: #495057;">Vote on this Feature</h3>
+
+        {% if user.is_authenticated %}
+            <form method="post" style="display: inline;">
+                {% csrf_token %}
+                <div class="vote-buttons">
+                    <a href="{% url 'toggle_vote' feature.pk 'upvote' %}"
+                       class="vote-btn vote-btn-up {% if user_vote_status == 'upvoted' %}active{% endif %}"
+                       onclick="event.preventDefault(); toggleVote({{ feature.pk }}, 'upvote', this);">
+                        ↑ <span class="upvote-count">{{ feature.upvote_count }}</span>
+                        {% if user_vote_status == 'upvoted' %} (You voted){% endif %}
+                    </a>
+                    <a href="{% url 'toggle_vote' feature.pk 'downvote' %}"
+                       class="vote-btn vote-btn-down {% if user_vote_status == 'downvoted' %}active{% endif %}"
+                       onclick="event.preventDefault(); toggleVote({{ feature.pk }}, 'downvote', this);">
+                        ↓ <span class="downvote-count">{{ feature.downvote_count }}</span>
+                        {% if user_vote_status == 'downvoted' %} (You voted){% endif %}
+                    </a>
+                </div>
+            </form>
+        {% else %}
+            <div class="vote-buttons">
+                <span class="vote-btn vote-btn-up">↑ {{ feature.upvote_count }}</span>
+                <span class="vote-btn vote-btn-down">↓ {{ feature.downvote_count }}</span>
+            </div>
+            <p style="margin-top: 15px; color: #6c757d;">
+                <a href="{% url 'login' %}?next={{ request.path }}">Login</a> to vote on this feature.
+            </p>
+        {% endif %}
+
+        <div class="vote-summary">
+            <div class="vote-stat">
+                <div class="number net-votes"
+                     style="color: {% if feature.net_votes > 0 %}#28a745{% elif feature.net_votes < 0 %}#dc3545{% else %}#6c757d{% endif %}">
+                    {% if feature.net_votes > 0 %}+{% endif %}{{ feature.net_votes }}
+                </div>
+                <div class="label">Net Votes</div>
+            </div>
+            <div class="vote-stat">
+                <div class="number" style="color: #28a745;">{{ feature.upvote_count }}</div>
+                <div class="label">Upvotes</div>
+            </div>
+            <div class="vote-stat">
+                <div class="number" style="color: #dc3545;">{{ feature.downvote_count }}</div>
+                <div class="label">Downvotes</div>
+            </div>
+            <div class="vote-stat">
+                <div class="number" style="color: #007bff;">{{ feature.total_votes }}</div>
+                <div class="label">Total Votes</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <a href="{% url 'feature_list' %}" class="btn btn-primary">← Back to All Features</a>
+        {% if user == feature.created_by %}
+            <a href="#" class="btn btn-secondary">Edit Feature</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function toggleVote(featureId, voteType, buttonElement) {
+    try {
+        const response = await fetch(`/features/feature/${featureId}/vote/${voteType}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+
+            // Update vote counts
+            document.querySelector('.upvote-count').textContent = data.upvote_count;
+            document.querySelector('.downvote-count').textContent = data.downvote_count;
+            document.querySelector('.net-votes').textContent =
+                (data.net_votes > 0 ? '+' : '') + data.net_votes;
+
+            // Update button states
+            const upBtn = document.querySelector('.vote-btn-up');
+            const downBtn = document.querySelector('.vote-btn-down');
+
+            upBtn.classList.remove('active');
+            downBtn.classList.remove('active');
+            upBtn.innerHTML = `↑ <span class="upvote-count">${data.upvote_count}</span>`;
+            downBtn.innerHTML = `↓ <span class="downvote-count">${data.downvote_count}</span>`;
+
+            if (data.user_vote_status === 'upvoted') {
+                upBtn.classList.add('active');
+                upBtn.innerHTML += ' (You voted)';
+            } else if (data.user_vote_status === 'downvoted') {
+                downBtn.classList.add('active');
+                downBtn.innerHTML += ' (You voted)';
+            }
+
+            // Update net votes color
+            const netVotesEl = document.querySelector('.net-votes');
+            if (data.net_votes > 0) {
+                netVotesEl.style.color = '#28a745';
+            } else if (data.net_votes < 0) {
+                netVotesEl.style.color = '#dc3545';
+            } else {
+                netVotesEl.style.color = '#6c757d';
+            }
+        }
+    } catch (error) {
+        console.error('Error voting:', error);
+        // Fallback to page reload
+        window.location.reload();
+    }
+}
+</script>
+{% endblock %}

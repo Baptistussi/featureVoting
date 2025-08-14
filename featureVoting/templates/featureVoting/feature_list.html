@@ -1,0 +1,204 @@
+{% extends 'featureVoting/base.html' %}
+
+{% block title %}All Features - Feature Voting{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-sort-bar {
+        display: flex; gap: 15px; margin-bottom: 30px; align-items: center;
+        flex-wrap: wrap; background: white; padding: 20px; border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .search-box { flex: 1; min-width: 300px; }
+    .sort-select { min-width: 200px; }
+    .feature-card {
+        background: white; border-radius: 8px; padding: 25px; margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1); transition: transform 0.2s;
+    }
+    .feature-card:hover { transform: translateY(-2px); }
+    .feature-header {
+        display: flex; justify-content: space-between; align-items: flex-start;
+        margin-bottom: 15px;
+    }
+    .feature-title { margin: 0; font-size: 1.4rem; color: #495057; }
+    .feature-title a { color: #007bff; text-decoration: none; }
+    .feature-title a:hover { text-decoration: underline; }
+    .feature-meta {
+        font-size: 14px; color: #6c757d; margin-bottom: 15px;
+        display: flex; gap: 15px; flex-wrap: wrap;
+    }
+    .feature-description {
+        color: #495057; line-height: 1.6; margin-bottom: 20px;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .vote-section {
+        display: flex; align-items: center; gap: 15px;
+        padding: 15px; background: #f8f9fa; border-radius: 6px; margin-top: 15px;
+    }
+    .vote-buttons { display: flex; gap: 10px; }
+    .vote-btn {
+        display: flex; align-items: center; gap: 5px; padding: 8px 12px;
+        border: 2px solid; border-radius: 20px; font-size: 14px; font-weight: 500;
+        text-decoration: none; transition: all 0.2s;
+    }
+    .vote-btn-up { border-color: #28a745; color: #28a745; }
+    .vote-btn-up:hover, .vote-btn-up.active { background: #28a745; color: white; }
+    .vote-btn-down { border-color: #dc3545; color: #dc3545; }
+    .vote-btn-down:hover, .vote-btn-down.active { background: #dc3545; color: white; }
+    .vote-stats {
+        margin-left: auto; display: flex; gap: 20px; font-size: 14px; font-weight: 600;
+    }
+    .net-positive { color: #28a745; }
+    .net-negative { color: #dc3545; }
+    .net-neutral { color: #6c757d; }
+    .no-features {
+        text-align: center; padding: 60px 20px; background: white;
+        border-radius: 8px; color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Feature Suggestions</h1>
+    {% if user.is_authenticated %}
+        <a href="{% url 'add_feature' %}" class="btn btn-success">+ Add Feature</a>
+    {% endif %}
+</div>
+
+<div class="search-sort-bar">
+    <div class="search-box">
+        <form method="get" style="display: flex; gap: 10px;">
+            <input type="text"
+                   name="search"
+                   value="{{ search_query }}"
+                   placeholder="Search features..."
+                   class="form-control"
+                   style="flex: 1;">
+            <input type="hidden" name="sort" value="{{ current_sort }}">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if search_query %}
+                <a href="{% url 'feature_list' %}" class="btn btn-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="sort-select">
+        <form method="get" onchange="this.submit()">
+            <select name="sort" class="form-control">
+                <option value="-date_created" {% if current_sort == '-date_created' %}selected{% endif %}>
+                    Newest First
+                </option>
+                <option value="date_created" {% if current_sort == 'date_created' %}selected{% endif %}>
+                    Oldest First
+                </option>
+                <option value="-net_votes" {% if current_sort == '-net_votes' %}selected{% endif %}>
+                    Most Popular
+                </option>
+                <option value="net_votes" {% if current_sort == 'net_votes' %}selected{% endif %}>
+                    Least Popular
+                </option>
+                <option value="name" {% if current_sort == 'name' %}selected{% endif %}>
+                    Name A-Z
+                </option>
+                <option value="-name" {% if current_sort == '-name' %}selected{% endif %}>
+                    Name Z-A
+                </option>
+            </select>
+            {% if search_query %}
+                <input type="hidden" name="search" value="{{ search_query }}">
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if features %}
+    {% for feature in features %}
+        <div class="feature-card">
+            <div class="feature-header">
+                <h3 class="feature-title">
+                    <a href="{% url 'feature_detail' feature.pk %}">{{ feature.name }}</a>
+                </h3>
+            </div>
+
+            <div class="feature-meta">
+                <span>By <strong>{{ feature.created_by.username }}</strong></span>
+                <span>{{ feature.date_created|date:"M d, Y" }}</span>
+                <span>{{ feature.total_votes }} vote{{ feature.total_votes|pluralize }}</span>
+            </div>
+
+            <div class="feature-description">
+                {{ feature.description|truncatewords:50 }}
+            </div>
+
+            <div class="vote-section">
+                {% if user.is_authenticated %}
+                    <div class="vote-buttons">
+                        <a href="{% url 'toggle_vote' feature.pk 'upvote' %}"
+                           class="vote-btn vote-btn-up {% if feature.user_vote_status == 'upvoted' %}active{% endif %}"
+                           onclick="return confirm('Toggle upvote?')">
+                            ↑ {{ feature.upvote_count }}
+                        </a>
+                        <a href="{% url 'toggle_vote' feature.pk 'downvote' %}"
+                           class="vote-btn vote-btn-down {% if feature.user_vote_status == 'downvoted' %}active{% endif %}"
+                           onclick="return confirm('Toggle downvote?')">
+                            ↓ {{ feature.downvote_count }}
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="vote-buttons">
+                        <span class="vote-btn vote-btn-up">↑ {{ feature.upvote_count }}</span>
+                        <span class="vote-btn vote-btn-down">↓ {{ feature.downvote_count }}</span>
+                    </div>
+                    <small style="color: #6c757d; margin-left: 10px;">
+                        <a href="{% url 'login' %}">Login to vote</a>
+                    </small>
+                {% endif %}
+
+                <div class="vote-stats">
+                    <span class="{% if feature.net_votes > 0 %}net-positive{% elif feature.net_votes < 0 %}net-negative{% else %}net-neutral{% endif %}">
+                        {% if feature.net_votes > 0 %}+{% endif %}{{ feature.net_votes }} net
+                    </span>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">&laquo; First</a>
+                <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Previous</a>
+            {% endif %}
+
+            <span class="current">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Next</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Last &raquo;</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+{% else %}
+    <div class="no-features">
+        {% if search_query %}
+            <h3>No features found</h3>
+            <p>No features match your search for "{{ search_query }}"</p>
+            <a href="{% url 'feature_list' %}" class="btn btn-primary">View All Features</a>
+        {% else %}
+            <h3>No features yet</h3>
+            <p>Be the first to suggest a feature!</p>
+            {% if user.is_authenticated %}
+                <a href="{% url 'add_feature' %}" class="btn btn-success">Add First Feature</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary">Login to Add Features</a>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

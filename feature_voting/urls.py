@@ -21,4 +21,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path('accounts/', include('accounts.urls')),
     path('accounts/', include('django.contrib.auth.urls')),  # Built-in auth views
+    path('featureVoting/', include('featureVoting.urls')),  # Feature voting app
+    path('', include('featureVoting.urls')),  # Root redirects to features
 ]
